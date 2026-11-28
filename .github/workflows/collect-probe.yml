@@ -1,0 +1,20 @@
+name: Collect probe
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record when the run was due and when it started
+        run: |
+          [ -f runs.csv ] || echo "due_utc,started_utc,event" > runs.csv
+          due=$(date -u '+%Y-%m-%dT%H:17'); [ "${{ github.event_name }}" = schedule ] || due=""
+          echo "$due,$(date -u '+%Y-%m-%dT%H:%M:%S'),${{ github.event_name }}" >> runs.csv
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add runs.csv && git commit -q -m "Probe run" && git push -q
